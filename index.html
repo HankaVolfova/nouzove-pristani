@@ -136,6 +136,7 @@
       <h2>Odeslání se nepovedlo</h2>
       <p>Zkontrolujte připojení a zkuste to znovu, nebo tento kód pošlete lektorce.</p>
       <div class="code" id="codeOut"></div>
+      <p class="hint bad" id="errOut" style="word-break:break-word"></p>
       <button class="btn secondary" id="copyBtn">Zkopírovat kód</button>
     </div>
   </section>
@@ -181,6 +182,7 @@
   </section>
 </div>
 <div class="toast" id="toast"></div>
+<p style="text-align:center;font-size:11px;color:#5e7a66;margin:0 0 20px">verze 3</p>
 
 <script>
 const ITEMS = [
@@ -269,18 +271,21 @@ document.getElementById("sendBtn").addEventListener("click", async () => {
   const btn = document.getElementById("sendBtn");
   const done = document.getElementById("doneBox"), fail = document.getElementById("codeBox");
   btn.disabled = true; btn.textContent = "Odesílám…";
-  let ok = false;
+  let ok = false, errMsg = API_URL ? "" : "Úložiště není nastavené.";
   if (API_URL){
     try{
       const r = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
         body: JSON.stringify({session: SESSION, name, order})});
-      const j = await r.json(); ok = !!j.ok;
-    }catch(e){ ok = false; }
+      const txt = await r.text(); let j = null;
+      try{ j = JSON.parse(txt); }catch(_){ errMsg = "Server nevrátil data (HTTP " + r.status + "): " + txt.replace(/<[^>]+>/g," ").replace(/\s+/g," ").slice(0,140); }
+      if (j){ ok = !!j.ok; if (!ok) errMsg = "Chyba skriptu: " + (j.error || "neznámá"); }
+    }catch(e){ ok = false; errMsg = "Spojení selhalo: " + e.message; }
   }
   btn.disabled = false; btn.textContent = ok ? "Odeslat znovu" : "Hotovo – odeslat výsledek";
   done.style.display = ok ? "block" : "none";
   fail.style.display = ok ? "none" : "block";
   document.getElementById("codeOut").textContent = code;
+  document.getElementById("errOut").textContent = errMsg;
   (ok ? done : fail).scrollIntoView({behavior:"smooth"});
 });
 document.getElementById("copyBtn").addEventListener("click", () => copy(document.getElementById("codeOut").textContent));
