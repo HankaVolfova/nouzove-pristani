@@ -100,6 +100,11 @@
   .cmp-i{font-size:18px}
   .cmp-t{flex:1}
   .cmp-row .pill{white-space:nowrap}
+  .t3{border-color:var(--accent)}
+  .t3-row{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:6px;font-size:15px;line-height:1.25}
+  .t3-m{font-size:22px}.t3-i{font-size:20px}
+  .t3-list li{flex-direction:column;gap:2px}.t3-list li span:first-child{font-weight:700}
+  @media (max-width:480px){.t3-i{display:none}.t3-row{font-size:13px;padding:7px}}
   .sub{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
   .big{font-size:16px;color:var(--text)!important}
   @media (max-width:480px){.cmp-i{display:none}.cmp-row{font-size:12.5px;padding:6px}}
@@ -193,7 +198,7 @@
   </section>
 </div>
 <div class="toast" id="toast"></div>
-<p style="text-align:center;font-size:11px;color:#5e7a66;margin:0 0 20px">verze 5</p>
+<p style="text-align:center;font-size:11px;color:#5e7a66;margin:0 0 20px">verze 6</p>
 
 <script>
 const ITEMS = [
@@ -447,6 +452,24 @@ function renderAnalysis(){
 
   const place = n => `${n}. místo`;
   const word = n => n===1 ? "místo" : (n>=2 && n<=4) ? "místa" : "míst";
+
+  // TOP 3
+  const top3cnt = ITEMS.map((_,i) => ranks.filter(r => r[i] <= 3).length);
+  const g3 = grpOrder.slice(0,3);
+  const i3 = ITEMS.map((_,i)=>i).sort((a,b) => top3cnt[b]-top3cnt[a] || avg[a]-avg[b]).slice(0,3);
+  const both = g3.filter(i => i3.includes(i)).length;
+  const medal = ["🥇","🥈","🥉"];
+  const tRow = (i,k,extra) => `<div class="t3-row"><span class="t3-m">${medal[k]}</span><span class="t3-i">${ITEMS[i].i}</span>
+    <span class="cmp-t"><strong>${ITEMS[i].t}</strong><span class="sub">${extra}</span></span></div>`;
+  const left = g3.map((i,k) => tRow(i,k, `v top 3 ${P>1?"mělo":"měl/a"} ${top3cnt[i]} z ${P} ${P>1?"studentů":"studenta"}`)).join("");
+  const right = i3.map((i,k) => tRow(i,k, `v top 3 u ${top3cnt[i]} z ${P} · skupina: ${g[i]}. místo`)).join("");
+  const perStudent = participants.map(p => `<li><span>${esc(p.name)}</span><span>${p.order.slice(0,3).map(x => ITEMS[x].i + " " + ITEMS[x].t).join(" · ")}</span></li>`).join("");
+  html += `<div class="box t3"><h2>Top 3</h2>
+    <p class="big">${both===3?"Skupina i jednotlivci se shodli na všech třech nejdůležitějších věcech.":both===0?"Skupina vybrala úplně jiné tři nejdůležitější věci než jednotlivci.":`Skupina a jednotlivci se shodli na ${both} ze 3 nejdůležitějších věcí.`}</p>
+    <div class="cmp"><div><div class="cmp-h">Skupina</div>${left}</div>
+    <div><div class="cmp-h">Jednotlivci${P>1?" (nejčastěji v top 3)":""}</div>${right}</div></div>
+    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;font-size:14px">Top 3 každého studenta</summary>
+    <ul class="plist t3-list">${perStudent}</ul></details></div>`;
 
   // shrnutí v plných větách
   const shifts = ITEMS.map((_,i) => ({i, d: avgRank[i] - g[i]}));
