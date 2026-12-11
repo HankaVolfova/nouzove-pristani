@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nouzové přistání v džungli</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<style>
+  :root{
+    --bg:#0f1f17; --bg2:#16291f; --card:#1d3428; --card2:#24402f;
+    --line:#2f4f3c; --text:#eef3ea; --muted:#a3b8a6; --accent:#e8b14a;
+    --accent2:#7fc48a; --warn:#e07a5f; --radius:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:16px;line-height:1.45}
+  body{background:
+    radial-gradient(ellipse at 20% -10%, #2b5a3a 0%, transparent 55%),
+    radial-gradient(ellipse at 110% 10%, #234a33 0%, transparent 45%), var(--bg);
+    min-height:100vh}
+  .wrap{max-width:640px;margin:0 auto;padding:0 16px 96px}
+  header{padding:28px 0 14px}
+  .kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:700;font-size:30px;line-height:1.15;margin:6px 0 10px}
+  .lead{color:var(--muted);margin:0;font-size:15px}
+  nav{position:sticky;top:0;z-index:20;background:rgba(15,31,23,.92);backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);margin:0 -16px;padding:10px 16px;border-bottom:1px solid var(--line)}
+  .tabs{display:flex;gap:6px;background:var(--bg2);padding:4px;border-radius:12px}
+  .tab{flex:1;border:0;background:transparent;color:var(--muted);padding:10px 6px;border-radius:9px;
+    font-weight:600;font-size:14px;cursor:pointer}
+  .tab.active{background:var(--card2);color:var(--text);box-shadow:0 1px 0 rgba(255,255,255,.05) inset}
+  .tab .n{display:inline-block;width:20px;height:20px;line-height:20px;border-radius:50%;
+    background:var(--line);font-size:12px;margin-right:4px}
+  .tab.active .n{background:var(--accent);color:#1a1a1a}
+  section{display:none;padding-top:18px}
+  section.active{display:block}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+  .box h2{font-size:18px;margin:0 0 6px}
+  .box p{margin:0 0 8px;color:var(--muted);font-size:14.5px}
+  .story{font-size:14.5px;color:#d5e0d2}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:600}
+  input[type=text],textarea{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--text);
+    border-radius:10px;padding:12px;font-size:16px;font-family:inherit}
+  textarea{min-height:120px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+  ol.list{list-style:none;margin:0;padding:0}
+  .item{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);
+    border-radius:12px;padding:8px 8px 8px 6px;margin-bottom:8px;user-select:none;-webkit-user-select:none}
+  .handle{touch-action:none;cursor:grab;color:var(--muted);padding:10px 6px;font-size:20px;line-height:1}
+  .rank{flex:0 0 32px;height:32px;border-radius:50%;background:var(--bg2);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+  .item:nth-child(-n+3) .rank{background:var(--accent);color:#1a1a1a;border-color:var(--accent)}
+  .ico{font-size:22px;flex:0 0 26px;text-align:center}
+  .name{flex:1;font-size:15px;line-height:1.3}
+  .arrows{display:flex;flex-direction:column;gap:2px}
+  .arrows button{border:0;background:var(--bg2);color:var(--muted);width:34px;height:24px;border-radius:6px;
+    font-size:12px;cursor:pointer}
+  .arrows button:active{background:var(--line);color:var(--text)}
+  .ghost{opacity:.35}
+  .chosen{border-color:var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  .btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font-size:16px;font-weight:700;
+    cursor:pointer;margin-top:10px}
+  .btn.primary{background:var(--accent);color:#1a1a1a}
+  .btn.secondary{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+  .btn.small{display:inline-block;width:auto;padding:9px 14px;font-size:14px;margin-top:0}
+  .code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--bg2);border:1px dashed var(--accent);
+    border-radius:10px;padding:14px;font-size:17px;text-align:center;word-break:break-all;margin:10px 0}
+  .hint{font-size:13px;color:var(--muted)}
+  .ok{color:var(--accent2)} .bad{color:var(--warn)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  .stat .v{font-size:24px;font-weight:800}
+  .stat .l{font-size:12.5px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+  td.num,th.num{text-align:center;white-space:nowrap}
+  .tscroll{overflow-x:auto;margin:0 -4px;padding:0 4px}
+  .bar{height:8px;background:var(--bg2);border-radius:5px;overflow:hidden;margin-top:4px}
+  .bar i{display:block;height:100%;background:var(--accent2)}
+  .pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:700}
+  .pill.up{background:rgba(127,196,138,.18);color:var(--accent2)}
+  .pill.down{background:rgba(224,122,95,.18);color:var(--warn)}
+  .pill.eq{background:var(--bg2);color:var(--muted)}
+  .row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .plist{margin:0;padding:0;list-style:none}
+  .plist li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .plist li button{border:0;background:none;color:var(--warn);cursor:pointer;font-size:13px}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:18px 0}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--accent);
+    color:#1a1a1a;padding:12px 18px;border-radius:12px;font-weight:700;transition:transform .25s;z-index:50;
+    max-width:90vw;text-align:center}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .insight{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:10px 0;font-size:14.5px;color:#d5e0d2}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="kicker">Komunikační hra</div>
+    <h1>Nouzové přistání v džungli</h1>
+    <p class="lead">Seřaďte vybavení od nejdůležitějšího po nejméně důležité pro přežití a cestu do civilizace.</p>
+  </header>
+
+  <nav>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="ind"><span class="n">1</span>Jednotlivec</button>
+      <button class="tab" data-tab="grp"><span class="n">2</span>Skupina</button>
+      <button class="tab" data-tab="res"><span class="n">3</span>Výsledky</button>
+    </div>
+  </nav>
+
+  <!-- 1 INDIVIDUÁLNĚ -->
+  <section id="ind" class="active">
+    <div class="box story">
+      <strong>Situace:</strong> Vaše letadlo nouzově přistálo uprostřed jihoamerické džungle. Pilot nepřežil,
+      vy jste bez vážnějších zranění. Letadlo začalo hořet a podařilo se zachránit jen 15 kusů vybavení.
+      Nejbližší osada je desítky kilometrů daleko. Je horko, vlhko, v noci prší.
+    </div>
+    <div class="box">
+      <label for="pname">Vaše jméno nebo přezdívka</label>
+      <input type="text" id="pname" maxlength="24" placeholder="např. Jana" autocomplete="off">
+    </div>
+    <div class="box">
+      <h2>Vaše pořadí</h2>
+      <p>Přetahujte položky za ⋮⋮ nebo použijte šipky. Nahoře je nejdůležitější.</p>
+      <ol class="list" id="listInd"></ol>
+    </div>
+    <button class="btn primary" id="sendBtn">Hotovo – odeslat výsledek</button>
+    <div class="box" id="codeBox" style="display:none;margin-top:14px">
+      <h2>Váš kód výsledku</h2>
+      <p>Pošlete ho lektorce. Pokud se nesdílel automaticky, zkopírujte ho.</p>
+      <div class="code" id="codeOut"></div>
+      <button class="btn secondary" id="copyBtn">Zkopírovat kód</button>
+    </div>
+  </section>
+
+  <!-- 2 SKUPINA -->
+  <section id="grp">
+    <div class="box">
+      <h2>Skupinové pořadí</h2>
+      <p>Seřaďte položky podle toho, na čem se skupina po diskusi shodla. Pořadí se ukládá v tomto zařízení.</p>
+    </div>
+    <ol class="list" id="listGrp"></ol>
+    <button class="btn secondary" id="resetGrp">Vrátit výchozí pořadí</button>
+  </section>
+
+  <!-- 3 VÝSLEDKY -->
+  <section id="res">
+    <div class="box">
+      <h2>Kódy účastníků</h2>
+      <p>Vložte kódy, které vám poslali účastníci. Může jich být víc najednou, každý na novém řádku.</p>
+      <textarea id="codesIn" placeholder="Jana:bclaedf…&#10;Petr:aclbd…"></textarea>
+      <button class="btn primary" id="addCodes">Přidat kódy</button>
+      <div id="parseMsg" class="hint" style="margin-top:8px"></div>
+    </div>
+    <div class="box">
+      <div class="row"><h2 style="margin:0">Účastníci (<span id="pcount">0</span>)</h2>
+        <button class="btn secondary small" id="clearAll">Smazat vše</button></div>
+      <ul class="plist" id="plist"></ul>
+    </div>
+    <div id="analysis"></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const ITEMS = [
+  {t:"Krabička zápalek", i:"🔥"},
+  {t:"Koncentrované potraviny", i:"🥫"},
+  {t:"Asi 15 metrů nylonového lana", i:"🪢"},
+  {t:"Padákové hedvábí", i:"🪂"},
+  {t:"Moskytiéra", i:"🦟"},
+  {t:"Dvě pistole ráže .45", i:"🔫"},
+  {t:"Krabice sušeného mléka", i:"🥛"},
+  {t:"Mačeta", i:"🔪"},
+  {t:"Hvězdná mapa", i:"✨"},
+  {t:"Samonafukovací záchranný člun", i:"🛶"},
+  {t:"Magnetický kompas", i:"🧭"},
+  {t:"Asi 19 litrů vody", i:"💧"},
+  {t:"Signální světlice", i:"🎆"},
+  {t:"Lékárnička (obvazy, dezinfekce, léky proti malárii)", i:"🩹"},
+  {t:"Vysílačka na solární pohon (dosah asi 30 km)", i:"📻"}
+];
+const N = ITEMS.length, LETTERS = "abcdefghijklmno";
+const MAXD = 112; // maximální součet odchylek pro 15 položek
+
+/* ---------- úložiště (bezpečně) ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("dz_"+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem("dz_"+k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- tabs ---------- */
+document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === b));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("active", s.id === b.dataset.tab));
+  if (b.dataset.tab === "res") renderAnalysis();
+  window.scrollTo({top:0, behavior:"smooth"});
+}));
+
+/* ---------- seznam s přetahováním ---------- */
+function buildList(el, order, onChange){
+  el.innerHTML = "";
+  order.forEach(idx => {
+    const li = document.createElement("li");
+    li.className = "item"; li.dataset.idx = idx;
+    li.innerHTML = `<span class="handle" aria-hidden="true">⋮⋮</span><span class="rank"></span>
+      <span class="ico">${ITEMS[idx].i}</span><span class="name">${ITEMS[idx].t}</span>
+      <span class="arrows"><button aria-label="Nahoru" data-d="-1">▲</button><button aria-label="Dolů" data-d="1">▼</button></span>`;
+    el.appendChild(li);
+  });
+  const renumber = () => { [...el.children].forEach((li,k) => li.querySelector(".rank").textContent = k+1); };
+  const read = () => [...el.children].map(li => +li.dataset.idx);
+  renumber();
+  Sortable.create(el, {handle:".handle", animation:160, ghostClass:"ghost", chosenClass:"chosen",
+    onEnd(){ renumber(); onChange(read()); }});
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button[data-d]"); if (!b) return;
+    const li = b.closest("li"), d = +b.dataset.d;
+    if (d < 0 && li.previousElementSibling) el.insertBefore(li, li.previousElementSibling);
+    if (d > 0 && li.nextElementSibling) el.insertBefore(li.nextElementSibling, li);
+    renumber(); onChange(read());
+  });
+  return read;
+}
+const defaultOrder = () => ITEMS.map((_,k) => k);
+
+/* ---------- 1 jednotlivec ---------- */
+let indOrder = store.get("ind", defaultOrder());
+const readInd = buildList(document.getElementById("listInd"), indOrder, o => { indOrder = o; store.set("ind", o); });
+const nameEl = document.getElementById("pname");
+nameEl.value = store.get("name", "");
+nameEl.addEventListener("input", () => store.set("name", nameEl.value));
+
+const cleanName = s => s.replace(/[:\n\r]/g," ").trim().slice(0,24);
+document.getElementById("sendBtn").addEventListener("click", async () => {
+  const name = cleanName(nameEl.value);
+  if (!name){ toast("Nejdřív vyplňte jméno"); nameEl.focus(); return; }
+  const code = name + ":" + readInd().map(k => LETTERS[k]).join("");
+  document.getElementById("codeOut").textContent = code;
+  document.getElementById("codeBox").style.display = "block";
+  document.getElementById("codeBox").scrollIntoView({behavior:"smooth"});
+  if (navigator.share){
+    try{ await navigator.share({text: code}); }catch(e){}
+  }
+});
+document.getElementById("copyBtn").addEventListener("click", () => copy(document.getElementById("codeOut").textContent));
+
+function copy(txt){
+  const done = () => toast("Zkopírováno");
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done, () => fallbackCopy(txt, done));
+  } else fallbackCopy(txt, done);
+}
+function fallbackCopy(txt, done){
+  const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta);
+  ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ toast("Kód označte a zkopírujte ručně"); }
+  ta.remove();
+}
+
+/* ---------- 2 skupina ---------- */
+let grpOrder = store.get("grp", defaultOrder());
+let grpTouched = store.get("grpTouched", false);
+function initGrp(){
+  buildList(document.getElementById("listGrp"), grpOrder, o => {
+    grpOrder = o; grpTouched = true; store.set("grp", o); store.set("grpTouched", true);
+  });
+}
+initGrp();
+document.getElementById("resetGrp").addEventListener("click", () => {
+  grpOrder = defaultOrder(); grpTouched = false; store.set("grp", grpOrder); store.set("grpTouched", false); initGrp();
+});
+
+/* ---------- 3 výsledky ---------- */
+let participants = store.get("parts", []); // {name, order:[idx...]}
+function parseCodes(text){
+  const re = /([^\n:]{1,40}?)\s*:\s*([a-o]{15})/gi;
+  let m, added = 0, bad = 0, dup = 0;
+  while ((m = re.exec(text))){
+    const name = m[1].replace(/^[\s,;"'„“]+|[\s,;"'„“]+$/g,"").trim();
+    const order = m[2].toLowerCase().split("").map(c => LETTERS.indexOf(c));
+    if (new Set(order).size !== N){ bad++; continue; }
+    const key = order.join(",");
+    const ex = participants.find(p => p.name === name);
+    if (ex){ ex.order = order; dup++; continue; }
+    participants.push({name, order}); added++;
+  }
+  return {added, bad, dup};
+}
+document.getElementById("addCodes").addEventListener("click", () => {
+  const ta = document.getElementById("codesIn");
+  const r = parseCodes(ta.value);
+  store.set("parts", participants);
+  const msg = [];
+  if (r.added) msg.push(`<span class="ok">Přidáno: ${r.added}</span>`);
+  if (r.dup) msg.push(`Aktualizováno: ${r.dup}`);
+  if (r.bad) msg.push(`<span class="bad">Neplatné: ${r.bad}</span>`);
+  if (!msg.length) msg.push(`<span class="bad">Nenašla jsem žádný platný kód.</span>`);
+  document.getElementById("parseMsg").innerHTML = msg.join(" · ");
+  if (r.added || r.dup) ta.value = "";
+  renderAnalysis();
+});
+document.getElementById("clearAll").addEventListener("click", () => {
+  if (!participants.length) return;
+  participants = []; store.set("parts", participants); renderAnalysis();
+});
+
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const rankOf = order => { const r = Array(N); order.forEach((idx,pos) => r[idx] = pos+1); return r; };
+const dist = (a,b) => a.reduce((s,v,k) => s + Math.abs(v - b[k]), 0);
+const agree = d => Math.round((1 - d/MAXD)*100);
+const fmt = x => x.toFixed(1).replace(".", ",");
+
+function renderAnalysis(){
+  // seznam účastníků
+  const pl = document.getElementById("plist");
+  document.getElementById("pcount").textContent = participants.length;
+  pl.innerHTML = participants.length ? participants.map((p,k) =>
+    `<li><span>${esc(p.name)}</span><button data-k="${k}">odebrat</button></li>`).join("")
+    : `<li class="empty" style="display:block">Zatím žádní účastníci</li>`;
+  pl.querySelectorAll("button[data-k]").forEach(b => b.onclick = () => {
+    participants.splice(+b.dataset.k,1); store.set("parts", participants); renderAnalysis();
+  });
+
+  const out = document.getElementById("analysis");
+  if (!participants.length){ out.innerHTML = ""; return; }
+
+  const P = participants.length;
+  const ranks = participants.map(p => rankOf(p.order));
+  const avg = ITEMS.map((_,i) => ranks.reduce((s,r) => s + r[i], 0)/P);
+  const minR = ITEMS.map((_,i) => Math.min(...ranks.map(r => r[i])));
+  const maxR = ITEMS.map((_,i) => Math.max(...ranks.map(r => r[i])));
+  const avgOrder = ITEMS.map((_,i) => i).sort((a,b) => avg[a]-avg[b]);
+  const avgRank = rankOf(avgOrder);
+  const g = rankOf(grpOrder);
+
+  // shoda mezi jednotlivci (průměr párových vzdáleností)
+  let pairSum = 0, pairs = 0;
+  for (let a=0;a<P;a++) for (let b=a+1;b<P;b++){ pairSum += dist(ranks[a], ranks[b]); pairs++; }
+  const consensus = pairs ? agree(pairSum/pairs) : null;
+
+  let html = "";
+  if (!grpTouched){
+    html += `<div class="box"><p class="bad" style="margin:0">Skupinové pořadí zatím není nastavené. Seřaďte ho v záložce 2 – Skupina, jinak se porovnává s výchozím pořadím.</p></div>`;
+  }
+
+  const dists = ranks.map(r => dist(r, g));
+  const avgDist = dists.reduce((s,v)=>s+v,0)/P;
+  const avgVsGrp = dist(avgRank, g);
+
+  html += `<div class="stats">
+    <div class="stat"><div class="v">${P}</div><div class="l">účastníků</div></div>
+    <div class="stat"><div class="v">${consensus===null?"–":consensus+" %"}</div><div class="l">shoda jednotlivců mezi sebou</div></div>
+    <div class="stat"><div class="v">${agree(avgDist)} %</div><div class="l">průměrná shoda jednotlivce se skupinou</div></div>
+    <div class="stat"><div class="v">${agree(avgVsGrp)} %</div><div class="l">shoda „průměru jednotlivců“ se skupinou</div></div>
+  </div>`;
+
+  // klíčové postřehy
+  const shifts = ITEMS.map((_,i) => ({i, d: avgRank[i] - g[i]})).sort((a,b) => Math.abs(b.d)-Math.abs(a.d));
+  const up = shifts.filter(s => s.d >= 2).slice(0,2), down = shifts.filter(s => s.d <= -2).slice(0,2);
+  const spread = ITEMS.map((_,i) => ({i, s: maxR[i]-minR[i]})).sort((a,b)=>b.s-a.s);
+  const order = dists.map((d,k)=>({k,d})).sort((a,b)=>a.d-b.d);
+  let ins = "";
+  if (up.length) ins += `<div class="insight">Diskuse nejvíc <strong>povýšila</strong>: ${up.map(s => `${ITEMS[s.i].t} (z ${avgRank[s.i]}. na ${g[s.i]}. místo)`).join(", ")}.</div>`;
+  if (down.length) ins += `<div class="insight">Diskuse nejvíc <strong>snížila</strong>: ${down.map(s => `${ITEMS[s.i].t} (z ${avgRank[s.i]}. na ${g[s.i]}. místo)`).join(", ")}.</div>`;
+  if (P > 1) ins += `<div class="insight">Nejvíc se jednotlivci rozcházeli u položky <strong>${ITEMS[spread[0].i].t}</strong> (od ${minR[spread[0].i]}. do ${maxR[spread[0].i]}. místa).</div>`;
+  if (P > 1) ins += `<div class="insight">Skupinovému výsledku byl nejblíž/nejblíže <strong>${esc(participants[order[0].k].name)}</strong> (${agree(order[0].d)} %), nejdál <strong>${esc(participants[order[P-1].k].name)}</strong> (${agree(order[P-1].d)} %).</div>`;
+  if (ins) html += `<div class="box"><h2>Co z toho plyne</h2>${ins}</div>`;
+
+  // tabulka položek
+  const rows = ITEMS.map((_,i)=>i).sort((a,b)=>g[a]-g[b]).map(i => {
+    const d = avgRank[i] - g[i];
+    const pill = d>0 ? `<span class="pill up">▲ ${d}</span>` : d<0 ? `<span class="pill down">▼ ${-d}</span>` : `<span class="pill eq">=</span>`;
+    return `<tr><td>${ITEMS[i].i} ${ITEMS[i].t}</td><td class="num"><strong>${g[i]}</strong></td>
+      <td class="num">${avgRank[i]}<div class="hint">ø ${fmt(avg[i])}</div></td><td class="num">${pill}</td>
+      <td class="num">${minR[i]}–${maxR[i]}</td></tr>`;
+  }).join("");
+  html += `<div class="box"><h2>Položky: skupina vs. jednotlivci</h2>
+    <p>Seřazeno podle skupinového pořadí. „Jednotlivci“ je pořadí podle průměru všech individuálních odpovědí. Šipka ukazuje, o kolik míst diskuse položku posunula.</p>
+    <div class="tscroll"><table><thead><tr><th>Položka</th><th class="num">Skup.</th><th class="num">Jedn.</th><th class="num">Posun</th><th class="num">Rozptyl</th></tr></thead>
+    <tbody>${rows}</tbody></table></div></div>`;
+
+  // účastníci
+  const prow = order.map(({k,d}) => {
+    const a = agree(d);
+    return `<tr><td>${esc(participants[k].name)}<div class="bar"><i style="width:${a}%"></i></div></td>
+      <td class="num"><strong>${a} %</strong></td><td class="num">${d}</td>
+      <td class="num">${participants[k].order.slice(0,3).map(x=>ITEMS[x].i).join(" ")}</td></tr>`;
+  }).join("");
+  html += `<div class="box"><h2>Jednotlivci vs. skupina</h2>
+    <p>Shoda 100 % = stejné pořadí jako skupina. Odchylka = součet rozdílů v umístění všech položek (0–${MAXD}).</p>
+    <div class="tscroll"><table><thead><tr><th>Účastník</th><th class="num">Shoda</th><th class="num">Odch.</th><th class="num">Top 3</th></tr></thead>
+    <tbody>${prow}</tbody></table></div></div>`;
+
+  // matice umístění
+  const head = participants.map(p => `<th class="num">${esc(p.name.slice(0,8))}</th>`).join("");
+  const mrows = ITEMS.map((_,i)=>i).sort((a,b)=>g[a]-g[b]).map(i =>
+    `<tr><td>${ITEMS[i].i}</td><td class="num"><strong>${g[i]}</strong></td>${ranks.map(r => {
+      const diff = Math.abs(r[i]-g[i]);
+      const col = diff===0 ? "var(--accent2)" : diff>=5 ? "var(--warn)" : "inherit";
+      return `<td class="num" style="color:${col}">${r[i]}</td>`;}).join("")}</tr>`).join("");
+  html += `<div class="box"><h2>Detail umístění</h2>
+    <p>Zeleně = stejné místo jako skupina, červeně = rozdíl 5 a více míst.</p>
+    <div class="tscroll"><table><thead><tr><th></th><th class="num">Skup.</th>${head}</tr></thead>
+    <tbody>${mrows}</tbody></table></div></div>`;
+
+  out.innerHTML = html;
+}
+renderAnalysis();
+
+/* ---------- toast ---------- */
+let tt;
+function toast(msg){
+  const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 1800);
+}
+</script>
+</body>
+</html>
