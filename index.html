@@ -103,7 +103,7 @@
     <p class="lead">Seřaďte vybavení od nejdůležitějšího po nejméně důležité pro přežití a cestu do civilizace.</p>
   </header>
 
-  <nav>
+  <nav id="nav" style="display:none">
     <div class="tabs" role="tablist">
       <button class="tab active" data-tab="ind"><span class="n">1</span>Jednotlivec</button>
       <button class="tab" data-tab="grp"><span class="n">2</span>Skupina</button>
@@ -191,6 +191,10 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem("dz_"+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem("dz_"+k, JSON.stringify(v)); }catch(e){} }
 };
+
+/* ---------- režim lektorky: záložky 2 a 3 jen s ?lektor=dzungle ---------- */
+const IS_LECTOR = new URLSearchParams(location.search).get("lektor") === "dzungle";
+if (IS_LECTOR) document.getElementById("nav").style.display = "";
 
 /* ---------- tabs ---------- */
 document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
