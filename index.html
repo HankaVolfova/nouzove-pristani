@@ -92,6 +92,15 @@
     color:#1a1a1a;padding:12px 18px;border-radius:12px;font-weight:700;transition:transform .25s;z-index:50;
     max-width:90vw;text-align:center}
   .toast.show{transform:translateX(-50%) translateY(0)}
+  .cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+  .cmp-h{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);font-weight:800;margin-bottom:6px}
+  .cmp-row{display:flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);
+    border-radius:10px;padding:7px 8px;margin-bottom:6px;font-size:14px;line-height:1.25;min-height:44px}
+  .cmp-n{font-weight:800;min-width:22px;color:var(--muted)}
+  .cmp-i{font-size:18px}
+  .cmp-t{flex:1}
+  .cmp-row .pill{white-space:nowrap}
+  @media (max-width:480px){.cmp-i{display:none}.cmp-row{font-size:12.5px;padding:6px}}
   .insight{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:10px 0;font-size:14.5px;color:#d5e0d2}
 </style>
 </head>
@@ -182,7 +191,7 @@
   </section>
 </div>
 <div class="toast" id="toast"></div>
-<p style="text-align:center;font-size:11px;color:#5e7a66;margin:0 0 20px">verze 3</p>
+<p style="text-align:center;font-size:11px;color:#5e7a66;margin:0 0 20px">verze 4</p>
 
 <script>
 const ITEMS = [
@@ -457,18 +466,19 @@ function renderAnalysis(){
   if (P > 1) ins += `<div class="insight">Skupinovému výsledku byl nejblíž/nejblíže <strong>${esc(participants[order[0].k].name)}</strong> (${agree(order[0].d)} %), nejdál <strong>${esc(participants[order[P-1].k].name)}</strong> (${agree(order[P-1].d)} %).</div>`;
   if (ins) html += `<div class="box"><h2>Co z toho plyne</h2>${ins}</div>`;
 
-  // tabulka položek
-  const rows = ITEMS.map((_,i)=>i).sort((a,b)=>g[a]-g[b]).map(i => {
+  // dva sloupce vedle sebe
+  const cell = (i, pos, badge) => `<div class="cmp-row"><span class="cmp-n">${pos}.</span>
+    <span class="cmp-i">${ITEMS[i].i}</span><span class="cmp-t">${ITEMS[i].t}</span>${badge||""}</div>`;
+  const leftCol = avgOrder.map((i,k) => cell(i, k+1)).join("");
+  const rightCol = grpOrder.map((i,k) => {
     const d = avgRank[i] - g[i];
-    const pill = d>0 ? `<span class="pill up">▲ ${d}</span>` : d<0 ? `<span class="pill down">▼ ${-d}</span>` : `<span class="pill eq">=</span>`;
-    return `<tr><td>${ITEMS[i].i} ${ITEMS[i].t}</td><td class="num"><strong>${g[i]}</strong></td>
-      <td class="num">${avgRank[i]}<div class="hint">ø ${fmt(avg[i])}</div></td><td class="num">${pill}</td>
-      <td class="num">${minR[i]}–${maxR[i]}</td></tr>`;
+    const badge = d>0 ? `<span class="pill up">▲ ${d}</span>` : d<0 ? `<span class="pill down">▼ ${-d}</span>` : "";
+    return cell(i, k+1, badge);
   }).join("");
-  html += `<div class="box"><h2>Položky: skupina vs. jednotlivci</h2>
-    <p>Seřazeno podle skupinového pořadí. „Jednotlivci“ je pořadí podle průměru všech individuálních odpovědí. Šipka ukazuje, o kolik míst diskuse položku posunula.</p>
-    <div class="tscroll"><table><thead><tr><th>Položka</th><th class="num">Skup.</th><th class="num">Jedn.</th><th class="num">Posun</th><th class="num">Rozptyl</th></tr></thead>
-    <tbody>${rows}</tbody></table></div></div>`;
+  html += `<div class="box"><h2>Jednotlivci vs. skupina</h2>
+    <p><span class="pill up">▲ 3</span> skupina dala položce víc důležitosti (o 3 místa výš) · <span class="pill down">▼ 3</span> skupina ji posunula níž</p>
+    <div class="cmp"><div><div class="cmp-h">Jednotlivci${P>1?" (průměr)":""}</div>${leftCol}</div>
+    <div><div class="cmp-h">Skupina</div>${rightCol}</div></div></div>`;
 
   // účastníci
   const prow = order.map(({k,d}) => {
@@ -477,10 +487,10 @@ function renderAnalysis(){
       <td class="num"><strong>${a} %</strong></td><td class="num">${d}</td>
       <td class="num">${participants[k].order.slice(0,3).map(x=>ITEMS[x].i).join(" ")}</td></tr>`;
   }).join("");
-  html += `<div class="box"><h2>Jednotlivci vs. skupina</h2>
-    <p>Shoda 100 % = stejné pořadí jako skupina. Odchylka = součet rozdílů v umístění všech položek (0–${MAXD}).</p>
+  html += `<details class="box"><summary style="cursor:pointer;font-weight:700">Podrobnosti: shoda jednotlivých účastníků se skupinou</summary>
+    <p style="margin-top:10px">Shoda 100 % = stejné pořadí jako skupina. Odchylka = součet rozdílů v umístění všech položek (0–${MAXD}).</p>
     <div class="tscroll"><table><thead><tr><th>Účastník</th><th class="num">Shoda</th><th class="num">Odch.</th><th class="num">Top 3</th></tr></thead>
-    <tbody>${prow}</tbody></table></div></div>`;
+    <tbody>${prow}</tbody></table></div></details>`;
 
   // matice umístění
   const head = participants.map(p => `<th class="num">${esc(p.name.slice(0,8))}</th>`).join("");
@@ -489,10 +499,10 @@ function renderAnalysis(){
       const diff = Math.abs(r[i]-g[i]);
       const col = diff===0 ? "var(--accent2)" : diff>=5 ? "var(--warn)" : "inherit";
       return `<td class="num" style="color:${col}">${r[i]}</td>`;}).join("")}</tr>`).join("");
-  html += `<div class="box"><h2>Detail umístění</h2>
-    <p>Zeleně = stejné místo jako skupina, červeně = rozdíl 5 a více míst.</p>
+  html += `<details class="box"><summary style="cursor:pointer;font-weight:700">Podrobnosti: umístění u každého účastníka</summary>
+    <p style="margin-top:10px">Zeleně = stejné místo jako skupina, červeně = rozdíl 5 a více míst.</p>
     <div class="tscroll"><table><thead><tr><th></th><th class="num">Skup.</th>${head}</tr></thead>
-    <tbody>${mrows}</tbody></table></div></div>`;
+    <tbody>${mrows}</tbody></table></div></details>`;
 
   out.innerHTML = html;
 }
