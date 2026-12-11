@@ -128,9 +128,13 @@
       <ol class="list" id="listInd"></ol>
     </div>
     <button class="btn primary" id="sendBtn">Hotovo – odeslat výsledek</button>
+    <div class="box" id="doneBox" style="display:none;margin-top:14px;border-color:var(--accent2)">
+      <h2 class="ok">✓ Odesláno</h2>
+      <p style="margin:0">Děkujeme! Pokud pořadí ještě změníte, stačí odeslat znovu – platí poslední odeslání.</p>
+    </div>
     <div class="box" id="codeBox" style="display:none;margin-top:14px">
-      <h2>Váš kód výsledku</h2>
-      <p>Pošlete ho lektorce. Pokud se nesdílel automaticky, zkopírujte ho.</p>
+      <h2>Odeslání se nepovedlo</h2>
+      <p>Zkontrolujte připojení a zkuste to znovu, nebo tento kód pošlete lektorce.</p>
       <div class="code" id="codeOut"></div>
       <button class="btn secondary" id="copyBtn">Zkopírovat kód</button>
     </div>
@@ -149,12 +153,25 @@
   <!-- 3 VÝSLEDKY -->
   <section id="res">
     <div class="box">
-      <h2>Kódy účastníků</h2>
-      <p>Vložte kódy, které vám poslali účastníci. Může jich být víc najednou, každý na novém řádku.</p>
-      <textarea id="codesIn" placeholder="Jana:bclaedf…&#10;Petr:aclbd…"></textarea>
-      <button class="btn primary" id="addCodes">Přidat kódy</button>
-      <div id="parseMsg" class="hint" style="margin-top:8px"></div>
+      <h2>Sezení</h2>
+      <p>Pro každou skupinu zvolte vlastní název. Studenti ho dostanou v odkazu a jejich výsledky se pak nemíchají.</p>
+      <label for="sessIn">Název sezení</label>
+      <input type="text" id="sessIn" maxlength="40" placeholder="např. mk1-prosinec" autocomplete="off">
+      <label style="margin-top:12px">Odkaz pro studenty</label>
+      <div class="code" id="studLink" style="font-size:14px"></div>
+      <button class="btn secondary" id="copyLink">Zkopírovat odkaz</button>
+      <button class="btn primary" id="loadBtn">Načíst výsledky</button>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:400">
+        <input type="checkbox" id="autoLoad"> Obnovovat automaticky každých 10 sekund</label>
+      <div id="loadMsg" class="hint" style="margin-top:6px"></div>
     </div>
+    <details class="box">
+      <summary style="cursor:pointer;font-weight:700">Ruční vložení kódů (záloha)</summary>
+      <p style="margin-top:10px">Pokud někomu nefungovalo odeslání, vložte kód, který vám poslal.</p>
+      <textarea id="codesIn" placeholder="Jana:bclaedf…"></textarea>
+      <button class="btn secondary" id="addCodes">Přidat kódy</button>
+      <div id="parseMsg" class="hint" style="margin-top:8px"></div>
+    </details>
     <div class="box">
       <div class="row"><h2 style="margin:0">Účastníci (<span id="pcount">0</span>)</h2>
         <button class="btn secondary small" id="clearAll">Smazat vše</button></div>
@@ -193,7 +210,12 @@ const store = {
 };
 
 /* ---------- režim lektorky: záložky 2 a 3 jen s ?lektor=dzungle ---------- */
-const IS_LECTOR = new URLSearchParams(location.search).get("lektor") === "dzungle";
+const API_URL = "https://script.google.com/macros/s/AKfycbymOyrwqOP4LWeOq6pHSb-zGq8vSPIJwgPMgeG-w2WDz4d3r2izlcxtFeq4mVXp7eHc/exec"; // adresa nasazeného Google Apps Scriptu
+const PARAMS = new URLSearchParams(location.search);
+const LKEY = PARAMS.get("lektor") || "";
+const IS_LECTOR = !!LKEY;
+const normSess = s => String(s||"").trim().toLowerCase().slice(0,40);
+const SESSION = normSess(PARAMS.get("s")) || "obecne";
 if (IS_LECTOR) document.getElementById("nav").style.display = "";
 
 /* ---------- tabs ---------- */
@@ -242,13 +264,24 @@ const cleanName = s => s.replace(/[:\n\r]/g," ").trim().slice(0,24);
 document.getElementById("sendBtn").addEventListener("click", async () => {
   const name = cleanName(nameEl.value);
   if (!name){ toast("Nejdřív vyplňte jméno"); nameEl.focus(); return; }
-  const code = name + ":" + readInd().map(k => LETTERS[k]).join("");
-  document.getElementById("codeOut").textContent = code;
-  document.getElementById("codeBox").style.display = "block";
-  document.getElementById("codeBox").scrollIntoView({behavior:"smooth"});
-  if (navigator.share){
-    try{ await navigator.share({text: code}); }catch(e){}
+  const order = readInd().map(k => LETTERS[k]).join("");
+  const code = name + ":" + order;
+  const btn = document.getElementById("sendBtn");
+  const done = document.getElementById("doneBox"), fail = document.getElementById("codeBox");
+  btn.disabled = true; btn.textContent = "Odesílám…";
+  let ok = false;
+  if (API_URL){
+    try{
+      const r = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+        body: JSON.stringify({session: SESSION, name, order})});
+      const j = await r.json(); ok = !!j.ok;
+    }catch(e){ ok = false; }
   }
+  btn.disabled = false; btn.textContent = ok ? "Odeslat znovu" : "Hotovo – odeslat výsledek";
+  done.style.display = ok ? "block" : "none";
+  fail.style.display = ok ? "none" : "block";
+  document.getElementById("codeOut").textContent = code;
+  (ok ? done : fail).scrollIntoView({behavior:"smooth"});
 });
 document.getElementById("copyBtn").addEventListener("click", () => copy(document.getElementById("codeOut").textContent));
 
@@ -306,6 +339,52 @@ document.getElementById("addCodes").addEventListener("click", () => {
   if (r.added || r.dup) ta.value = "";
   renderAnalysis();
 });
+/* ---------- automatické načítání ---------- */
+const sessIn = document.getElementById("sessIn");
+sessIn.value = store.get("sess", "");
+function updateLink(){
+  const s = normSess(sessIn.value);
+  store.set("sess", sessIn.value);
+  document.getElementById("studLink").textContent =
+    location.origin + location.pathname + (s ? "?s=" + encodeURIComponent(s) : "");
+}
+sessIn.addEventListener("input", updateLink); updateLink();
+document.getElementById("copyLink").addEventListener("click", () => copy(document.getElementById("studLink").textContent));
+
+async function loadResults(quiet){
+  const msg = document.getElementById("loadMsg");
+  const s = normSess(sessIn.value) || "obecne";
+  if (!API_URL){ msg.innerHTML = `<span class="bad">Úložiště ještě není propojené.</span>`; return; }
+  if (!quiet) msg.textContent = "Načítám…";
+  try{
+    const r = await fetch(`${API_URL}?key=${encodeURIComponent(LKEY)}&session=${encodeURIComponent(s)}&t=${Date.now()}`);
+    const j = await r.json();
+    if (!j.ok){ msg.innerHTML = `<span class="bad">${j.error==="key" ? "Nesprávný klíč v odkazu lektorky." : "Chyba při načítání."}</span>`; return; }
+    if (store.get("loadedSess", null) !== s){ participants = []; store.set("loadedSess", s); }
+    const latest = new Map();
+    j.rows.forEach(row => {
+      const order = String(row.order).split("").map(c => LETTERS.indexOf(c));
+      if (order.length === N && new Set(order).size === N && order.every(x => x >= 0)) latest.set(row.name, order);
+    });
+    latest.forEach((order, name) => {
+      const ex = participants.find(p => p.name === name);
+      if (ex) ex.order = order; else participants.push({name, order});
+    });
+    store.set("parts", participants);
+    const t = new Date().toLocaleTimeString("cs-CZ", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+    msg.innerHTML = `<span class="ok">Načteno ${latest.size} odpovědí ze sezení „${esc(s)}“</span> · ${t}`;
+    renderAnalysis();
+  }catch(e){
+    msg.innerHTML = `<span class="bad">Načtení se nepovedlo. Zkontrolujte připojení.</span>`;
+  }
+}
+document.getElementById("loadBtn").addEventListener("click", () => loadResults(false));
+let autoTimer = null;
+document.getElementById("autoLoad").addEventListener("change", e => {
+  clearInterval(autoTimer);
+  if (e.target.checked){ loadResults(false); autoTimer = setInterval(() => loadResults(true), 10000); }
+});
+
 document.getElementById("clearAll").addEventListener("click", () => {
   if (!participants.length) return;
   participants = []; store.set("parts", participants); renderAnalysis();
